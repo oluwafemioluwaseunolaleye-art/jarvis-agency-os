@@ -3,6 +3,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseWebsiteSignals } from "../../src/agents/lead-research/websiteSignalParser.js";
+
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.mock("../../src/tools/search/publicFetch.js", () => ({ fetchPublicPage: fetchMock }));
+
 import { researchWebsiteTool } from "../../src/tools/search/researchWebsite.js";
 
 const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "html");
@@ -54,13 +58,12 @@ describe("parseWebsiteSignals", () => {
 
 describe("researchWebsiteTool", () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    fetchMock.mockReset();
   });
 
   it("fetches a URL and returns parsed signals on success", async () => {
     const html = readFixture("calendly-embed.html");
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, url: "https://joesbarbershop.example/", text: async () => html });
-    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: true, status: 200, url: "https://joesbarbershop.example/", text: html });
 
     const result = await researchWebsiteTool.execute({ url: "joesbarbershop.example" }, {} as never);
 
@@ -70,8 +73,7 @@ describe("researchWebsiteTool", () => {
   });
 
   it("reports failure honestly on a non-2xx HTTP response instead of fabricating success", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404, url: "", text: async () => "" });
-    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValue({ ok: false, status: 404, url: "https://doesnotexist.example/", text: "" });
 
     const result = await researchWebsiteTool.execute({ url: "https://doesnotexist.example" }, {} as never);
 
@@ -80,8 +82,7 @@ describe("researchWebsiteTool", () => {
   });
 
   it("reports failure honestly on a network error", async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new Error("getaddrinfo ENOTFOUND"));
-    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockRejectedValue(new Error("getaddrinfo ENOTFOUND"));
 
     const result = await researchWebsiteTool.execute({ url: "https://unreachable.example" }, {} as never);
 
@@ -90,8 +91,6 @@ describe("researchWebsiteTool", () => {
   });
 
   it("rejects an invalid URL without attempting to fetch it", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
 
     const result = await researchWebsiteTool.execute({ url: "http://" }, {} as never);
 

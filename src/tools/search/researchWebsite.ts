@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import type { Tool, ToolResult } from "../registry/types.js";
 import { parseWebsiteSignals, type WebsiteResearchResult } from "../../agents/lead-research/websiteSignalParser.js";
+import { fetchPublicPage } from "./publicFetch.js";
 
 // REAL implementation — no paid API required. Fetches the page over plain
 // HTTP(S) and parses static HTML for booking/chat widgets, social links,
@@ -48,9 +49,8 @@ export const researchWebsiteTool: Tool<ResearchWebsiteInput, ResearchWebsiteOutp
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
     try {
-      const response = await fetch(normalizedUrl, {
+      const response = await fetchPublicPage(normalizedUrl, {
         signal: controller.signal,
-        redirect: "follow",
         headers: { "User-Agent": "JarvisLeadResearchBot/0.1 (+https://github.com/)" },
       });
 
@@ -58,13 +58,13 @@ export const researchWebsiteTool: Tool<ResearchWebsiteInput, ResearchWebsiteOutp
         return { success: false, error: `Fetching ${normalizedUrl} returned HTTP ${response.status}.` };
       }
 
-      const html = await response.text();
-      const signals = parseWebsiteSignals(response.url || normalizedUrl, html);
+      const html = response.text;
+      const signals = parseWebsiteSignals(response.url, html);
       const bodyTextExcerpt = cheerio.load(html)("body").text().replace(/\s+/g, " ").trim().slice(0, 800);
 
       return { success: true, data: { ...signals, bodyTextExcerpt } };
     } catch (err) {
-      const isAbort = err instanceof Error && err.name === "AbortError";
+      const isAbort = controller.signal.aborted;
       const message = isAbort ? `Timed out after ${FETCH_TIMEOUT_MS}ms fetching ${normalizedUrl}.` : err instanceof Error ? err.message : String(err);
       return { success: false, error: `Could not research ${normalizedUrl}: ${message}` };
     } finally {

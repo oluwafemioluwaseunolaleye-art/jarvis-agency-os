@@ -22,7 +22,7 @@ automation, it must be `HIGH` by this same rule.
 
 | Tool | What it does | Status |
 |---|---|---|
-| `research_website` | Fetches a URL and parses static HTML for booking widgets (Calendly, Acuity, Square, Booksy, Vagaro, Setmore, Schedulicity, Fresha, Mindbody), chat widgets (Intercom, Drift, Tawk.to, Tidio, Crisp, LiveChat, Zendesk), Instagram/Facebook links, phone/email, and evidence-based problems (no HTTPS, no mobile viewport, missing title, stale copyright, no booking method, no social links). | **REAL** — plain HTTP fetch, no API key needed. |
+| `research_website` | Fetches a URL and parses static HTML for booking widgets (Calendly, Acuity, Square, Booksy, Vagaro, Setmore, Schedulicity, Fresha, Mindbody), chat widgets (Intercom, Drift, Tawk.to, Tidio, Crisp, LiveChat, Zendesk), Instagram/Facebook links, phone/email, and evidence-based problems (no HTTPS, no mobile viewport, missing title, stale copyright, no booking method, no social links). | **REAL** — plain HTTP fetch, no API key needed. Public websites only: local, private-network and cloud-metadata addresses are refused, including after a redirect. |
 | `search_leads` | Search saved leads by city/industry/temperature/status, sorted by score. | **REAL** — Supabase-backed. |
 | `get_lead` | Fetch a single lead by id. | **REAL** |
 | `create_lead` | Save a researched business as a lead. Computes `lead_score`/`lead_temperature` server-side (see `src/tools/leads/scoring.ts`) and merges into an existing lead on duplicate (see `src/tools/leads/duplicate.ts`) rather than erroring or double-inserting. | **REAL** |
